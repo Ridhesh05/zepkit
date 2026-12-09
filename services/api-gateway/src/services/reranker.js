@@ -15,7 +15,10 @@ async function getPopularityStats() {
 
   inflight = (async () => {
     try {
-      const db = await getDb();
+      const db = await Promise.race([
+        getDb(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("mongo timeout")), 1500)),
+      ]);
       const rows = await db
         .collection("events")
         .aggregate([
@@ -62,10 +65,10 @@ async function getPopularityStats() {
  *   3. Exact token match boost on title/category
  *   4. Learning-to-Rank (LTR) popularity from MongoDB click/add events
  */
-export async function rerankResults(results, cleanQ) {
+export async function rerankResults(results, cleanQ, statsOverride) {
   if (!results || results.length <= 1) return results;
 
-  const stats = await getPopularityStats();
+  const stats = statsOverride ?? (await getPopularityStats());
   const qNorm = (cleanQ || "").toLowerCase().trim();
   const tokens = qNorm.split(/\s+/).filter((t) => t.length >= 2);
   const logMax = Math.log1p(stats.maxGlobal);
