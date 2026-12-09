@@ -1,10 +1,10 @@
 {
   "umbrella_brands": ["tata", "amul", "fortune", "aashirvaad", "dove", "annapurna", "nestle", "patanjali", "dabur", "mother dairy", "britannia", "haldiram"],
   "categories": {
-    "salt": { "hindi": ["namak"], "english": ["salt", "table salt"], "typos": ["namk", "salr", "slat"], "brands": ["tata", "annapurna", "catch", "nirma", "aashirvaad"], "all_langs": { "Hindi": ["नमक"] } },
-    "milk": { "hindi": ["dudh", "doodh"], "english": ["milk"], "typos": ["mlik", "dudhh", "milkk"], "brands": ["amul", "mother dairy", "nandini", "gokul", "nestle"], "all_langs": { "Hindi": ["दूध"] } },
+    "salt": { "hindi": ["namak"], "english": ["salt", "table salt"], "typos": ["namk", "salr", "slat"], "brands": ["tata", "annapurna", "catch", "nirma", "aashirvaad"], "all_langs": { "Hindi": ["नमक"], "Bengali": ["নুন"] } },
+    "milk": { "hindi": ["dudh", "doodh"], "english": ["milk"], "typos": ["mlik", "dudhh", "milkk"], "brands": ["amul", "mother dairy", "nandini", "gokul", "nestle"], "all_langs": { "Hindi": ["दूध"], "Tamil": ["பால்"] } },
     "atta": { "hindi": ["atta", "gehu atta"], "english": ["wheat flour", "flour", "atta"], "typos": ["ata", "attaa", "aata"], "brands": ["aashirvaad", "pillsbury", "fortune", "annapurna"], "all_langs": { "Hindi": ["आटा"] } },
-    "rice": { "hindi": ["chawal", "chaval"], "english": ["rice", "basmati rice"], "typos": ["chaawal", "rics", "ricee"], "brands": ["india gate", "daawat", "fortune", "kohinoor"], "all_langs": { "Hindi": ["चावल"] } },
+    "rice": { "hindi": ["chawal", "chaval"], "english": ["rice", "basmati rice"], "typos": ["chaawal", "rics", "ricee"], "brands": ["india gate", "daawat", "fortune", "kohinoor"], "all_langs": { "Hindi": ["चावल"], "Tamil": ["அரிசி"] } },
     "sugar": { "hindi": ["cheeni", "chini", "shakkar"], "english": ["sugar"], "typos": ["suger", "sugr", "chinii"], "brands": ["madhur", "dhampure", "trust"], "all_langs": { "Hindi": ["चीनी"] } },
     "tea": { "hindi": ["chai", "chay"], "english": ["tea", "tea leaves"], "typos": ["chae", "tae", "chaii"], "brands": ["tata", "red label", "taj mahal", "wagh bakri", "society"], "all_langs": { "Hindi": ["चाय"] } },
     "biscuit": { "hindi": ["biscuit"], "english": ["biscuit", "cookies", "biscuits"], "typos": ["biskut", "biscut", "biscit"], "brands": ["parle", "britannia", "sunfeast", "oreo"], "all_langs": { "Hindi": ["बिस्कुट"] } },

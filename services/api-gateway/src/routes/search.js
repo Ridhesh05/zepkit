@@ -15,12 +15,23 @@ router.post("/events", (req, res) => {
   res.json({ ok: true });
 });
 
-// GET /search?q=&store=S1&category=
+// GET /search?q=&store=S1&category=&alpha=0.5&rerank=true
 router.get("/search", async (req, res) => {
-  const { q = "", store, category } = req.query;
+  const { q = "", store, category, alpha, rerank } = req.query;
   if (!store) return res.status(400).json({ error: "store is required (resolve a pincode first)" });
+  const parsedAlpha = alpha !== undefined && alpha !== "" ? Number(alpha) : undefined;
+  if (parsedAlpha !== undefined && (Number.isNaN(parsedAlpha) || parsedAlpha < 0 || parsedAlpha > 1)) {
+    return res.status(400).json({ error: "alpha must be a number between 0 and 1" });
+  }
+  const rerankEnabled = rerank === undefined ? true : String(rerank) !== "false" && String(rerank) !== "0";
   try {
-    return res.json(await search({ q: String(q), store: String(store), category: category ? String(category) : undefined }));
+    return res.json(await search({
+      q: String(q),
+      store: String(store),
+      category: category ? String(category) : undefined,
+      alpha: parsedAlpha,
+      rerank: rerankEnabled,
+    }));
   } catch (err) {
     return res.status(502).json({ error: `search failed: ${err.message}` });
   }

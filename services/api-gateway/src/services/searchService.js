@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { getTypesense, getRedis, getDb, config, logger, makeEvent, EventType } from "@zepkit/common";
 import { embedQuery, detectRecipe } from "../lib/aiClient.js";
 import { publish } from "../lib/producer.js";
+import { rerankResults } from "./reranker.js";
 
 const COLL = config.typesense.collection;
 const hash = (s) => createHash("sha1").update(s).digest("hex").slice(0, 16);
@@ -46,7 +47,7 @@ async function run(params) {
   return res.results[0];
 }
 
-export async function search({ q = "", store, category, perPage = 40, detectIntent = true }) {
+export async function search({ q = "", store, category, perPage = 40, detectIntent = true, alpha, rerank = true }) {
   const t0 = Date.now();
 
   // Recipe/intent detection: "paneer butter masala banana hai" → resolve each ingredient to a
@@ -77,8 +78,10 @@ export async function search({ q = "", store, category, perPage = 40, detectInte
   if (max != null) priceFilter.push(`price:<=${max}`);
   if (min != null) priceFilter.push(`price:>=${min}`);
 
+  const alphaVal = alpha ?? 0.5;
+  const rerankVal = rerank !== false;
   const redis = getRedis();
-  const cacheKey = `search:${hash(`${q}|${store}|${category || ""}`)}`;
+  const cacheKey = `search:${hash(`${q}|${store}|${category || ""}|${alphaVal}|${rerankVal ? 1 : 0}`)}`;
   const cached = await redis.get(cacheKey);
   if (cached) return { ...JSON.parse(cached), cached: true, ms: Date.now() - t0 };
 
@@ -92,7 +95,7 @@ export async function search({ q = "", store, category, perPage = 40, detectInte
   } else {
     mode = "hybrid";
     const vec = await queryVector(cleanQ);
-    result = await run({ q: cleanQ, query_by: "title,tags,aliases", vector_query: `embedding:([${vec.join(",")}], k:${perPage})`, filter_by, per_page: perPage });
+    result = await run({ q: cleanQ, query_by: "title,tags,aliases", vector_query: `embedding:([${vec.join(",")}], k:${perPage}, alpha:${alphaVal})`, filter_by, per_page: perPage });
     const hits = result.hits ?? [];
     const hasKeyword = hits.some((h) => (h.text_match || 0) > 0);
     // best semantic distance (lower = closer); < ~0.5 means a genuinely relevant match
@@ -101,8 +104,9 @@ export async function search({ q = "", store, category, perPage = 40, detectInte
     else if (!hasKeyword) { mode = "closest"; } // good semantic match, label but don't flag as missed
   }
 
-  const results = await enrichHits(result.hits ?? [], store);
-  const out = { query: q, cleanQuery: cleanQ, priceMax: max, priceMin: min, store, category: category || null, mode, missed, count: results.length, results, ms: Date.now() - t0 };
+  const enriched = await enrichHits(result.hits ?? [], store);
+  const results = rerankVal && cleanQ.trim() ? await rerankResults(enriched, cleanQ) : enriched;
+  const out = { query: q, cleanQuery: cleanQ, priceMax: max, priceMin: min, store, category: category || null, mode, reranked: rerankVal && !!cleanQ.trim(), missed, count: results.length, results, ms: Date.now() - t0 };
   await redis.set(cacheKey, JSON.stringify(out), "EX", 60);
   logSearch(q, store, results.length, missed);
   return out;
