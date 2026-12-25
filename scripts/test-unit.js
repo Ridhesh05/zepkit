@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { parsePrice } from "../services/api-gateway/src/services/searchService.js";
 import { rerankResults } from "../services/api-gateway/src/services/reranker.js";
 import { ruleOnly, isBlocked } from "../services/ai-service/src/tagEngine.js";
+import { cosineSim, retrievePolicyDocs } from "../services/ai-service/src/assistant/faqRag.js";
+import { ASSISTANT_TOOLS } from "../services/ai-service/src/assistant/tools.js";
 
 test("parsePrice extracts Hinglish and English price constraints", () => {
   assert.deepEqual(parsePrice("amul doodh 60 se kam"), { max: 60, min: null, q: "amul doodh" });
@@ -37,4 +39,17 @@ test("tagEngine generates native Bengali/Tamil tags and blocks unsafe terms", ()
 
   assert.equal(isBlocked("beef"), true);
   assert.equal(isBlocked("paneer"), false);
+});
+
+test("faqRag cosineSim and policy retrieval work accurately", async () => {
+  assert.equal(cosineSim([1, 0], [1, 0]), 1);
+  assert.equal(cosineSim([1, 0], [0, 1]), 0);
+  const docs = await retrievePolicyDocs("return policy damaged milk", 2);
+  assert.equal(docs.length, 2);
+  assert.equal(docs[0].id, "return-policy");
+});
+
+test("assistant exposes all 4 LangGraph tools", () => {
+  const names = ASSISTANT_TOOLS.map((t) => t.name).sort();
+  assert.deepEqual(names, ["add_to_cart", "faq_rag", "get_order_status", "search_products"]);
 });

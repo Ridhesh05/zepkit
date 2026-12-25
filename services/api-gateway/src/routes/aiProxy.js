@@ -24,4 +24,8 @@ router.post("/ai/tags/suggest", requireAdmin, (req, res) => forward("/ai/tags/su
 router.post("/ai/tags/grouped", requireAdmin, (req, res) => forward("/ai/tags/grouped", req, res));
 router.post("/ai/embed", requireAdmin, (req, res) => forward("/ai/embed", req, res));
 
+// Public shopper routes for the LangGraph AI Shopping Assistant
+router.post("/assistant/chat", (req, res) => forward("/ai/assistant/chat", req, res));
+router.post("/assistant/confirm", (req, res) => forward("/ai/assistant/confirm", req, res));
+
 export default router;

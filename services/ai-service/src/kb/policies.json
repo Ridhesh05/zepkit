@@ -1,0 +1,27 @@
+[
+  {
+    "id": "return-policy",
+    "title": "Return & Refund Policy",
+    "content": "Perishable groceries (milk, paneer, curd, bread, fresh vegetables) can be returned within 2 hours of delivery if damaged, expired, or spoiled—photo proof is optional for orders under ₹500. Packaged items (atta, rice, oil, biscuits, noodles) are eligible for a 48-hour no-questions-asked return if unopened. Refunds are credited to the original payment method within 24 hours or instantly to ZepKit Wallet."
+  },
+  {
+    "id": "delivery-eta",
+    "title": "Delivery Speed & Fees",
+    "content": "ZepKit delivers from your nearest dark store in 10 to 15 minutes across serviceable pincodes in Mumbai, Delhi, Bengaluru, Pune, Ahmedabad, Surat, Hyderabad, and Kolkata. Delivery is free on orders above ₹199; a ₹25 delivery fee applies to orders below ₹199."
+  },
+  {
+    "id": "cancellation-policy",
+    "title": "Order Cancellation Policy",
+    "content": "You can cancel an order for free within 60 seconds of placing it or before the dark store starts packing (status: PACKING). Once the delivery partner has picked up the order (OUT_FOR_DELIVERY), cancellation incurs a ₹20 fee except when delivery is delayed beyond 25 minutes."
+  },
+  {
+    "id": "payment-methods",
+    "title": "Accepted Payment Methods",
+    "content": "ZepKit accepts UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, NetBanking, ZepKit Wallet, and Cash on Delivery (COD) for orders up to ₹2000."
+  },
+  {
+    "id": "missing-wrong-item",
+    "title": "Missing or Wrong Item",
+    "content": "If an item is missing or swapped in your order, report it in the app or via the AI Assistant within 4 hours of delivery for an instant replacement dispatch (10 mins) or full refund."
+  }
+]

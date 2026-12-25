@@ -113,6 +113,15 @@ async function post(product) {
   await Promise.all(STORES.map((s) => db.collection("dark_stores").updateOne({ _id: s._id }, { $set: s }, { upsert: true })));
   logger.info(`seeded ${STORES.length} dark stores`);
 
+  const sampleOrders = [
+    { _id: "ORD-1001", storeId: "S1", status: "OUT_FOR_DELIVERY", etaMinutes: 6, total: 145, items: ["Fresh Aloo 1kg", "Amul Milk 500ml", "Tata Salt 1kg"], rider: "Rohan K.", updatedAt: new Date().toISOString() },
+    { _id: "ORD-1002", storeId: "S1", status: "PACKING", etaMinutes: 12, total: 310, items: ["Aashirvaad Atta 5kg", "Amul Butter 100g"], rider: null, updatedAt: new Date().toISOString() },
+    { _id: "ORD-1003", storeId: "S2", status: "DELIVERED", etaMinutes: 0, total: 95, items: ["India Gate Basmati Rice 1kg"], rider: "Amit S.", updatedAt: new Date().toISOString() },
+  ];
+  await db.collection("orders").deleteMany({});
+  await db.collection("orders").insertMany(sampleOrders);
+  logger.info(`seeded ${sampleOrders.length} sample orders`);
+
   const products = buildProducts();
   let ok = 0;
   for (const p of products) {
