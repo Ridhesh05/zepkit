@@ -89,25 +89,38 @@ export async function search({ q = "", store, category, perPage = 40, detectInte
   if (category) filters.push(`category:=${category}`);
   const filter_by = filters.join(" && ");
 
-  let result, mode = "browse", missed = false;
+  let result, mode = "browse", missed = false, degraded = false;
   if (!cleanQ.trim()) {
     result = await run({ q: "*", query_by: "title", filter_by, sort_by: "stock:desc", per_page: perPage });
   } else {
-    mode = "hybrid";
-    const vec = await queryVector(cleanQ);
-    result = await run({ q: cleanQ, query_by: "title,tags,aliases", vector_query: `embedding:([${vec.join(",")}], k:${perPage}, alpha:${alphaVal})`, filter_by, per_page: perPage });
-    const hits = result.hits ?? [];
-    const hasKeyword = hits.some((h) => (h.text_match || 0) > 0);
-    // best semantic distance (lower = closer); < ~0.5 means a genuinely relevant match
-    const bestDist = hits.length ? Math.min(...hits.map((h) => h.vector_distance ?? 1)) : 1;
-    if (!hasKeyword && bestDist >= 0.5) { mode = "closest"; missed = true; }
-    else if (!hasKeyword) { mode = "closest"; } // good semantic match, label but don't flag as missed
+    let vec = null;
+    try {
+      vec = await queryVector(cleanQ);
+    } catch (err) {
+      logger.warn(`embed unavailable, falling back to BM25 for "${cleanQ}": ${err.message}`);
+    }
+
+    if (vec) {
+      mode = "hybrid";
+      result = await run({ q: cleanQ, query_by: "title,tags,aliases", vector_query: `embedding:([${vec.join(",")}], k:${perPage}, alpha:${alphaVal})`, filter_by, per_page: perPage });
+      const hits = result.hits ?? [];
+      const hasKeyword = hits.some((h) => (h.text_match || 0) > 0);
+      // best semantic distance (lower = closer); < ~0.5 means a genuinely relevant match
+      const bestDist = hits.length ? Math.min(...hits.map((h) => h.vector_distance ?? 1)) : 1;
+      if (!hasKeyword && bestDist >= 0.5) { mode = "closest"; missed = true; }
+      else if (!hasKeyword) { mode = "closest"; } // good semantic match, label but don't flag as missed
+    } else {
+      mode = "keyword";
+      degraded = true;
+      result = await run({ q: cleanQ, query_by: "title,tags,aliases", filter_by, per_page: perPage });
+      missed = (result.hits ?? []).length === 0;
+    }
   }
 
   const enriched = await enrichHits(result.hits ?? [], store);
   const results = rerankVal && cleanQ.trim() ? await rerankResults(enriched, cleanQ) : enriched;
   const out = { query: q, cleanQuery: cleanQ, priceMax: max, priceMin: min, store, category: category || null, mode, reranked: rerankVal && !!cleanQ.trim(), missed, count: results.length, results, ms: Date.now() - t0 };
-  await redis.set(cacheKey, JSON.stringify(out), "EX", 60);
+  if (!degraded) await redis.set(cacheKey, JSON.stringify(out), "EX", 60);
   logSearch(q, store, results.length, missed);
   return out;
 }
