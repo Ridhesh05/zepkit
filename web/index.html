@@ -237,12 +237,12 @@
   <aside class="ai-drawer" id="aiDrawer" aria-hidden="true">
     <div class="ai-head"><span>✨ ZepKit AI Assistant</span><button class="icon-btn" id="aiClose">✕</button></div>
     <div class="ai-msgs" id="aiMsgs">
-      <div class="ai-msg bot">Namaste! Ask me to find groceries, check order status (e.g. ORD-1001), or explain return/delivery policies.</div>
+      <div class="ai-msg bot">Namaste! Ask me to find groceries or explain return, delivery, and payment policies.</div>
     </div>
     <div class="ai-chips">
       <button class="ai-chip" data-q="aloo aur amul doodh dikhao">aloo &amp; doodh</button>
-      <button class="ai-chip" data-q="Mera order ORD-1001 kahan hai?">Order ORD-1001</button>
       <button class="ai-chip" data-q="Return policy kya hai?">Return policy</button>
+      <button class="ai-chip" data-q="Delivery kitne minute me hoti hai?">Delivery ETA</button>
     </div>
     <form class="ai-form" id="aiForm">
       <input id="aiInput" placeholder="Ask in Hindi, Hinglish, or English..." autocomplete="off" />
@@ -438,7 +438,7 @@ $("#themeBtn").onclick=()=>{const cur=document.documentElement.getAttribute("dat
 const PH=["aloo","आलू","potato","doodh","maggi","chai","chocolate","sabun"];let pi=0;setInterval(()=>{if(document.activeElement===$("#search")||STATE.query)return;pi=(pi+1)%PH.length;$("#search").setAttribute("placeholder",`Search “${PH[pi]}” …`);},1800);
 
 const AI_THREAD = "zk-" + Math.random().toString(36).slice(2, 10);
-function aiAddMsg(role, text, tools = [], interrupt = null) {
+function aiAddMsg(role, text, tools = []) {
   const wrap = $("#aiMsgs");
   const div = document.createElement("div");
   div.className = `ai-msg ${role}`;
@@ -449,27 +449,9 @@ function aiAddMsg(role, text, tools = [], interrupt = null) {
     tools.forEach((name) => { const s = document.createElement("span"); s.className = "ai-pill"; s.textContent = name; t.appendChild(s); });
     div.appendChild(t);
   }
-  if (interrupt) {
-    const box = document.createElement("div");
-    box.className = "ai-confirm";
-    const yes = document.createElement("button"); yes.className = "yes"; yes.textContent = "Confirm";
-    const no = document.createElement("button"); no.className = "no"; no.textContent = "Cancel";
-    yes.onclick = () => { box.remove(); aiConfirm(true); };
-    no.onclick = () => { box.remove(); aiConfirm(false); };
-    box.append(yes, no);
-    div.appendChild(box);
-  }
   wrap.appendChild(div);
   wrap.scrollTop = wrap.scrollHeight;
   return div;
-}
-function aiSyncCart(cartAdds = []) {
-  if (!cartAdds.length) return;
-  for (const c of cartAdds) {
-    STATE.cart[c.productId] = { id: c.productId, title: c.title, category: "generic", price: c.price, qty: (STATE.cart[c.productId]?.qty || 0) + (c.qty || 1) };
-  }
-  saveCart(); renderCart();
-  toast(`${cartAdds.length} item added via AI Assistant`);
 }
 async function aiSend(msg) {
   aiAddMsg("user", msg);
@@ -483,27 +465,8 @@ async function aiSend(msg) {
     const data = await r.json();
     thinking.remove();
     if (!r.ok) { aiAddMsg("bot", data.error || "Assistant error"); return; }
-    if (data.status === "interrupted") {
-      aiAddMsg("bot", data.interrupt?.message || "Confirm action?", data.toolsUsed || [], data.interrupt);
-    } else {
-      aiAddMsg("bot", data.reply || "Done.", data.toolsUsed || []);
-      aiSyncCart(data.cartAdds || []);
-    }
+    aiAddMsg("bot", data.reply || "Done.", data.toolsUsed || []);
   } catch (e) { thinking.remove(); aiAddMsg("bot", "Assistant unreachable."); }
-}
-async function aiConfirm(approved) {
-  const thinking = aiAddMsg("bot", approved ? "Adding to cart..." : "Cancelling...");
-  try {
-    const r = await fetch("/assistant/confirm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ threadId: AI_THREAD, storeId: STATE.store || "S1", approved }),
-    });
-    const data = await r.json();
-    thinking.remove();
-    aiAddMsg("bot", data.reply || (approved ? "Added to cart." : "Cancelled."), data.toolsUsed || []);
-    aiSyncCart(data.cartAdds || []);
-  } catch { thinking.remove(); aiAddMsg("bot", "Confirm failed."); }
 }
 $("#aiFab").onclick = () => { $("#aiDrawer").classList.add("show"); $("#aiInput").focus(); };
 $("#aiClose").onclick = () => $("#aiDrawer").classList.remove("show");

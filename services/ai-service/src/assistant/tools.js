@@ -1,7 +1,6 @@
 import { tool } from "@langchain/core/tools";
-import { interrupt } from "@langchain/langgraph";
 import { z } from "zod";
-import { config, getDb } from "@zepkit/common";
+import { config } from "@zepkit/common";
 import { retrievePolicyDocs } from "./faqRag.js";
 
 const API_URL = process.env.API_GATEWAY_URL || `http://localhost:${config.ports.api}`;
@@ -51,64 +50,4 @@ export const faqRagTool = tool(
   },
 );
 
-export const getOrderStatusTool = tool(
-  async ({ orderId }) => {
-    const db = await getDb();
-    const id = orderId.trim().toUpperCase();
-    const order = await db.collection("orders").findOne({ _id: id });
-    if (!order) {
-      return JSON.stringify({
-        found: false,
-        message: `Order ${id} not found. Sample seeded order IDs: ORD-1001, ORD-1002, ORD-1003.`,
-      });
-    }
-    return JSON.stringify({
-      found: true,
-      orderId: order._id,
-      storeId: order.storeId,
-      status: order.status,
-      etaMinutes: order.etaMinutes,
-      total: order.total,
-      items: order.items,
-      rider: order.rider,
-    });
-  },
-  {
-    name: "get_order_status",
-    description: "Check live order status and delivery ETA from MongoDB using the order ID (e.g. ORD-1001).",
-    schema: z.object({
-      orderId: z.string().describe("Order ID such as ORD-1001"),
-    }),
-  },
-);
-
-export const addToCartTool = tool(
-  async ({ productId, title, price, qty }) => {
-    const decision = interrupt({
-      type: "confirm_add_to_cart",
-      productId,
-      title,
-      price,
-      qty,
-      message: `Confirm adding ${qty}x ${title} (₹${price * qty}) to your cart?`,
-    });
-
-    if (decision?.approved) {
-      return JSON.stringify({ added: true, productId, title, price, qty });
-    }
-    return JSON.stringify({ added: false, cancelled: true, reason: "User declined cart addition." });
-  },
-  {
-    name: "add_to_cart",
-    description:
-      "Add a product to the user's cart after confirming with the user. Always call search_products first to get the exact productId, title, and price.",
-    schema: z.object({
-      productId: z.string().describe("Exact product ID from search_products"),
-      title: z.string().describe("Exact product title"),
-      price: z.number().describe("Unit price in INR"),
-      qty: z.number().int().min(1).default(1).describe("Quantity to add"),
-    }),
-  },
-);
-
-export const ASSISTANT_TOOLS = [searchProductsTool, faqRagTool, getOrderStatusTool, addToCartTool];
+export const ASSISTANT_TOOLS = [searchProductsTool, faqRagTool];

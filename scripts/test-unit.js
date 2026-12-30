@@ -49,7 +49,7 @@ test("faqRag cosineSim and policy retrieval work accurately", async () => {
   assert.equal(docs[0].id, "return-policy");
 });
 
-test("assistant exposes all 4 LangGraph tools", () => {
+test("assistant exposes the 2 LangGraph tools", () => {
   const names = ASSISTANT_TOOLS.map((t) => t.name).sort();
-  assert.deepEqual(names, ["add_to_cart", "faq_rag", "get_order_status", "search_products"]);
+  assert.deepEqual(names, ["faq_rag", "search_products"]);
 });

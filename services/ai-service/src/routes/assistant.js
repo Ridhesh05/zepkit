@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { chatWithAssistant, resumeAssistant } from "../assistant/graph.js";
+import { chatWithAssistant } from "../assistant/graph.js";
 
 const router = Router();
 
@@ -13,20 +13,6 @@ router.post("/assistant/chat", async (req, res, next) => {
       threadId: String(threadId),
       storeId: String(storeId),
       message: String(message),
-    });
-    return res.json(out);
-  } catch (err) {
-    return next(err);
-  }
-});
-
-router.post("/assistant/confirm", async (req, res, next) => {
-  try {
-    const { threadId = "default", storeId = "S1", approved } = req.body ?? {};
-    const out = await resumeAssistant({
-      threadId: String(threadId),
-      storeId: String(storeId),
-      approved: Boolean(approved),
     });
     return res.json(out);
   } catch (err) {
